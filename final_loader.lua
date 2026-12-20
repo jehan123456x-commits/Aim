@@ -1,11 +1,11 @@
-local _loadstring=loadstring
+print("[PD-HE] loader started")
+local _loadstring=loadstring or load
 local _pcall=pcall
 local _type=type
-local _error=error
-local _tostring=tostring
+local _typeof=typeof
+local _warn=warn or print
 local _string_byte=string.byte
 local _string_len=string.len
-local _checkcaller=checkcaller
 local PAYLOAD=[====================[
 --!nocheck
 --!nolint
@@ -22,13 +22,21 @@ local function fnv1a(s)
   end
   return h
 end
-if loadstring~=_loadstring or _type(game)~="userdata" or _type(workspace)~="userdata" or _type(_checkcaller)~="function" then
-  _error("[PD-HE] env check failed",0)
+local function fail(msg)
+  _warn("[PD-HE] " .. msg)
+  error("[PD-HE] " .. msg, 0)
 end
-if _string_len(PAYLOAD)~=EXPECTED_LENGTH or fnv1a(PAYLOAD)~=EXPECTED_HASH then
-  _error("[PD-HE] integrity check failed",0)
+if _typeof(game) ~= "Instance" or _typeof(workspace) ~= "Instance" then
+  fail("wrong environment: game/workspace not Instance")
 end
+if _string_len(PAYLOAD) ~= EXPECTED_LENGTH then
+  fail("length mismatch: expected " .. EXPECTED_LENGTH .. ", got " .. _string_len(PAYLOAD))
+end
+if fnv1a(PAYLOAD) ~= EXPECTED_HASH then
+  fail("hash mismatch: expected " .. EXPECTED_HASH .. ", got " .. fnv1a(PAYLOAD))
+end
+print("[PD-HE] integrity ok, executing payload")
 local f,e=_loadstring(PAYLOAD)
-if not f then _error("[PD-HE] load failed: ".._tostring(e),0) end
+if not f then fail("loadstring failed: " .. tostring(e)) end
 local ok,err=_pcall(f)
-if not ok then _error("[PD-HE] run error: ".._tostring(err),0) end
+if not ok then fail("payload error: " .. tostring(err)) end
